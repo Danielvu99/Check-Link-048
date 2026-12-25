@@ -1,367 +1,446 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>打开链接按照组</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-      background-color: #f4f4f4;
-    }
-
-    h1 {
-      text-align: center;
-    }
-
-    #groupButtons {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    #groupButtons button {
-      margin: 5px;
-      padding: 10px 16px;
-      background-color: #007BFF;
-      color: white;
-      border: none;font-size:20pt;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    #groupButtons button:hover {
-      background-color: #0056b3;
-    }
-
-    .link-container {
-      margin: 10px;
-      border: 1px solid #ccc;
-      padding: 8px;
-      background-color: white;
-      border-radius: 4px;
-      box-shadow: 0 0 5px rgba(0,0,0,0.1);
-      display: inline-block;
-      width: 23%;
-      vertical-align: top;
-      box-sizing: border-box;
-    }
-
-    .link-url {
-      display: block;
-      margin-bottom: 5px;
-      font-size: 14px;
-      font-weight: bold;
-      color: #333;
-      word-wrap: break-word;
-    }
-
-    .link-iframe {
-      width: 100%;
-      height: 180px;
-      border: none;
-      border-radius: 4px;
-    }
-
-    #linkDisplay {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    @media (max-width: 768px) {
-      .link-container {
-        width: 48%;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .link-container {
-        width: 100%;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<title>KTtenmienIP-Pro</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#1c1f26; --card:#161a20;
+    --border:#2a2f38; --text:#e5e5e5;
+    --accent:#39e58c; --blue:#4f8cff; --red:#ff3b3b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{padding:14px;background:var(--bg);color:var(--text);
+       font-family:Segoe UI,Tahoma,sans-serif}
+  .header{display:flex;justify-content:space-between;align-items:center;
+          margin-bottom:10px;gap:12px;flex-wrap:wrap}
+  .left{display:flex;align-items:center;gap:12px}
+  .logo{font-size:22px;color:var(--red);font-weight:700}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs button,.batch button{
+    background:var(--panel);color:#ccc;border:1px solid #333;font-size:18pt;
+    padding:6px 14px;border-radius:6px;cursor:pointer}
+  .tabs button.active{background:var(--accent);color:#000;font-weight:700}
+  .stats{font-size:20pt;color:#6fa8ff}
+  .batch{display:grid;grid-template-columns:repeat(30,1fr);
+         gap:6px;margin-bottom:10px}
+  .batch button{padding:6px;border-radius:5px}
+  .batch button.active{background:var(--blue);color:#000;font-weight:700}
+  .batch button.nav{background:#2a2f38;color:#fff;font-weight:700}
+  .batch button.nav:hover{background:#3a404c}
+  .batch button:disabled{opacity:.3;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .card{background:var(--card);border:1px solid var(--border);
+        border-radius:6px;overflow:hidden}
+  .card-header{display:flex;justify-content:space-between;align-items:center;
+               padding:4px 6px;font-size:11px;background:#1f2430}
+  .card-header a{color:#7aa2ff;text-decoration:none;max-width:75%;
+                 overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  /* Nút OPEN mới nằm ở header */
+  .btn-open-header{
+    font-size:12px;padding:2px 8px;border:none;border-radius:3px;
+    background:#1e8e3e;color:#fff;cursor:pointer;font-weight:bold;
+  }
+  .btn-open-header:hover{background:#2aa84d}
+  
+  .iframe-box{height:220px;overflow:hidden;background:#0b0d11}
+  .iframe-inner{transform:scale(.38);transform-origin:top left;
+                width:260%;height:260%}
+  .iframe-inner iframe{width:100%;height:100%;border:none;background:#0b0d11}
+  .card-wrap{position:relative}
+  .tools{position:absolute;bottom:6px;right:6px;display:flex;gap:4px}
+  .tools button{font-size:15px;padding:1px 5px;border:none;
+                border-radius:4px;background:var(--border);
+                color:#ccc;cursor:pointer}
+  .tools button:hover{background:#3a404c}
+  /* Nút LOAD giờ nằm ở tools */
+  .tools .btn-load{background:#1e8e3e;color:#fff}
+  .tools .btn-load:hover{background:#2aa84d}
+</style>
 </head>
 <body>
 
-  <h1>Mở Link Theo Nhóm Tự Động</h1>
+<div class="header">
+  <div class="left">
+    <div class="logo">⚡ Open All link ⚡</div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <div class="stats">
+    Batch <span id="statBatch">1</span> |
+    Total: <span id="statTotal">0</span>
+  </div>
+</div>
 
-  <div id="groupButtons"></div>
-  <div id="linkDisplay"></div>
+<div class="batch" id="batchBar"></div>
+<div class="grid" id="grid"></div>
 
-  <script>
-    // ==== DANH SÁCH LINK MẪU ====
-    const linkGroups = {
-    "六合日报": [
-	"https://16815.com",
-	"https://16815a.com",
-	"https://16815b.com",
-	"https://16815c.com",
-	"https://16815d.com",
-	"https://iiiiiiiiiiiii.16815.com",
-	"https://iiiiiiiiiiiii.16815a.com",
-	"https://iiiiiiiiiiiii.16815b.com",
-	"https://iiiiiiiiiiiii.16815c.com",
-	"https://iiiiiiiiiiiii.16815d.com",
-	"https://314123.com",
-	"https://www.626345.com",
-	"https://626345.com",
-	"https://626345.cc",
-	"https://www.626345.cc",
-	"https://iiiiiiiiiiiii.626345.com",
-	"https://iiiiiiiiiiiii.314123.com",
-	"https://iiiiiiiiiiiii.72615.cyou",
-	"https://iiiiiiiiiiiii.39048.cyou",
-	"https://iiiiiiiiiiiii.19507.cyou",
-	"https://iiiiiiiiiiiii.61927.cyou",
-	"https://iiiiiiiiiiiii.491031.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiii.49555.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiiii.490751.cyou",
-	"https://iiiiiiiiiiiiii.490752.cyou",
-	"https://iiiiiiiiiiiii.490403.cyou",
-	"https://iiiiiiiiiiiii.490083.cyou",
-	"https://iiiiiiiiiiiii.490084.cyou",
-	"https://iiiiiiiiiiiii.490201.cyou",
-	"https://iiiiiiiiiiiii.490202.cyou",
-	"https://iiiiiiiiiiiii.49118.link/page-snapshots/page2",
-	"https://iiiiiiiiiiiii.49558.cyou",
-	"https://iiiiiiiiiiiii.49559.cyou",
-	"https://iiiiiiiiiiiii.49247.cyou",
-	"https://iiiiiiiiiiiii.49041.cyou",
-	"https://iiiiiiiiiiiii.490018.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiii.49837.top",
-	"https://iiiiiiiiiiiii.49563.top",
-	"https://iiiiiiiiiiiii.49375.top",
-	"https://iiiiiiiiiiiii.49006.top",
-	"https://iiiiiiiiiiiii.49658.xyz",
-	"https://iiiiiiiiiiiii.49074.link",
-	"https://iiiiiiiiiiiii.icmcy.com",
-	"https://iiiiiiiiiiiii.asrji.com",
-	"https://iiiiiiiiiiiii.iknqv.com",
-	"https://iiiiiiiiiiiii.ujdde.com",
-	"https://iiiiiiiiiiiii.oggnk.com",
-	"https://iiiiiiiiiiiii.abpqp.com",
-	"https://iiiiiiiiiiiii.zeosl.com",
-	"https://iiiiiiiiiiiii.eiqop.com",
-	"https://iiiiiiiiiiiii.49748.cyou",
-	"https://iiiiiiiiiiiii.49943.cyou",
-	"https://lhjt.49658.xyz",
-	"https://h5.49843.xyz",
-	"https://h5.49658.xyz",
-	"https://h5.49643.xyz",
-	"https://1zu.49027.xyz",
-	"https://www.299955.com",
-	"https://www.299933.com",
-	"https://www.299911.com",
-	"https://www.233377.com",
-	"https://www.211177.com",
-	"https://299955.com",
-	"https://299933.com",
-	"https://299911.com",
-	"https://233377.com",
-	"https://211177.com",
-	"https://h5.492160.com",
-	"https://www.492160.com",
-	"https://492160.com",
-	"https://498473.com",
-	"https://www.723345.com",
-	"https://723345.com",
-	"https://www.723345.cc",
-	"https://723345.cc",
-	"https://091115.com",
-	"https://www.49757.cc",
-	"https://49757.cc",
-	"https://www.211166.com",
-	"https://www.499036.com",
-	"https://499036.com",
-	"https://www.49579.cc",
-	"https://www.886432.com",
-	"https://211166.com",
-	"https://www.408511.com",
-	"https://h5.499036.com",
-	"https://886432.com",
-	"https://9446666.com",
-	"https://www.886256.com",
-	"https://www.49767.cc",
-	"https://886256.com",
-	"https://h5.886432.com",
-	"https://49579.cc",
-	"https://www.9445555.com",
-	"https://49767.cc",
-	"https://h5.498473.com",
-	"https://9445555.com",
-	"https://www.9446666.com",
-	"https://408511.com",
-	"https://www.277764.com",
-	"https://www.498473.com",
-	"https://277764.com",
-	"https://www.36648.vip",
-	"https://www.091115.com",
-	"https://36648.vip",
-	"https://stw.xn--l1bc8b4dca3ic9cza7isa.xn--h2brj9c"],
-	
-    "49 Pro": [
-	"https://iiiiiiiiiiiiii.49.pro",
-	"https://490909.com",
-	"https://www.836234.com",
-	"https://836234.com",
-	"https://836234.cc",
-	"https://www.836234.cc",
-	"https://iiiiiiiiiiiiii.836234.com",
-	"https://iiiiiiiiiiiiii.490909.com",
-	"https://iiiiiiiiiiiiii.39084.cyou",
-	"https://iiiiiiiiiiiiii.62815.cyou",
-	"https://iiiiiiiiiiiiii.59281.cyou",
-	"https://iiiiiiiiiiiiii.491033.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiiii.490863.cyou",
-	"https://iiiiiiiiiiiiii.490864.cyou",
-	"https://iiiiiiiiiiiiii.49607.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiiii.490507.cyou/page-snapshots/page2",
-	"https://iiiiiiiiiiiiii.49249.link/page-snapshots/page2",
-	"https://iiiiiiiiiiiiii.wbkojg.com",
-	"https://iiiiiiiiiiiiii.pwgbph.com",
-	"https://iiiiiiiiiiiiii.zp0752.com",
-	"https://iiiiiiiiiiiiii.gydxy.com",
-	"https://iiiiiiiiiiiiii.refugees-zhaohe.com",
-	"https://iiiiiiiiiiiiii.cnlongchang.com",
-	"https://iiiiiiiiiiiiii.jplviu.com",
-	"https://iiiiiiiiiiiiii.yininc.com",
-	"https://iiiiiiiiiiiiii.lwb6.com",
-	"https://iiiiiiiiiiiiii.jplpzy.com",
-	"https://iiiiiiiiiiiiii.waqczz.com",
-	"https://iiiiiiiiiiiiii.hnbzx.com",
-	"https://iiiiiiiiiiiiii.49998.cyou",
-	"https://iiiiiiiiiiiiii.encomusic.com",
-	"https://iiiiiiiiiiiiii.xingkongzf.com",
-	"https://iiiiiiiiiiiiii.49606.cyou",
-	"https://iiiiiiiiiiiiii.490386.cyou",
-	"https://iiiiiiiiiiiiii.49302.cyou",
-	"https://iiiiiiiiiiiiii.49235.cyou",
-	"https://iiiiiiiiiiiiii.49094.cyou",
-	"https://iiiiiiiiiiiiii.49689.top",
-	"https://iiiiiiiiiiiiii.49432.top",
-	"https://iiiiiiiiiiiiii.49505.top",
-	"https://iiiiiiiiiiiiii.49284.top",
-	"https://iiiiiiiiiiiiii.49068.top",
-	"https://iiiiiiiiiiiiii.8249.men",
-	"https://iiiiiiiiiiiiii.ayhsft.com",
-	"https://iiiiiiiiiiiiii.pwbxg.com",
-	"https://iiiiiiiiiiiiii.hsl123.com",
-	"https://iiiiiiiiiiiiii.bossfeng.com",
-	"https://iiiiiiiiiiiiii.49805.cyou",
-	"https://iiiiiiiiiiiiii.49914.cyou",
-	"https://iiiiiiiiiiiiii.490301.cyou",
-	"https://iiiiiiiiiiiiii.490302.cyou",	
-	"https://iiiiiiiiiiiiii.490115.cyou/page-snapshots/page2",
-	"https://lhlt.4929.men",
-	"https://85118.4929.men",
-	"https://dcxj4.49814.xyz",
-	"https://dcxj3.49814.xyz",
-	"https://dcxj2.49814.xyz",
-	"https://dcxj1.49814.xyz",
-	"https://4zu.49015.xyz",
-	"https://www.49826.cc",
-	"https://49826.cc",
+<script>
+/* ============================================================
+   NHÓM 1: 六合日报
+   ============================================================ */
+const GROUP_1 = `
+https://16815.com
+https://16815a.com
+https://16815b.com
+https://16815c.com
+https://16815d.com
+https://iiiiiiiiiiiii.16815.com
+https://iiiiiiiiiiiii.16815a.com
+https://iiiiiiiiiiiii.16815b.com
+https://iiiiiiiiiiiii.16815c.com
+https://iiiiiiiiiiiii.16815d.com
+https://314123.com
+https://www.626345.com
+https://626345.com
+https://626345.cc
+https://www.626345.cc
+https://iiiiiiiiiiiii.626345.com
+https://iiiiiiiiiiiii.314123.com
+https://iiiiiiiiiiiii.19507.cyou
+https://iiiiiiiiiiiii.61927.cyou
+https://iiiiiiiiiiiii.491031.cyou/page-snapshots/page2
+https://iiiiiiiiiiiii.49555.cyou/page-snapshots/page2
+https://iiiiiiiiiiiiii.490751.cyou
+https://iiiiiiiiiiiiii.490752.cyou
+https://iiiiiiiiiiiii.490403.cyou
+https://iiiiiiiiiiiii.490083.cyou
+https://iiiiiiiiiiiii.490084.cyou
+https://iiiiiiiiiiiii.490201.cyou
+https://iiiiiiiiiiiii.490202.cyou
+https://iiiiiiiiiiiii.49118.link/page-snapshots/page2
+https://iiiiiiiiiiiii.49558.cyou
+https://iiiiiiiiiiiii.49559.cyou
+https://iiiiiiiiiiiii.49247.cyou
+https://iiiiiiiiiiiii.49041.cyou
+https://iiiiiiiiiiiii.490018.cyou/page-snapshots/page2
+https://iiiiiiiiiiiii.49837.top
+https://iiiiiiiiiiiii.49563.top
+https://iiiiiiiiiiiii.49375.top
+https://iiiiiiiiiiiii.49006.top
+https://iiiiiiiiiiiii.49658.xyz
+https://iiiiiiiiiiiii.49074.link
+https://iiiiiiiiiiiii.icmcy.com
+https://iiiiiiiiiiiii.asrji.com
+https://iiiiiiiiiiiii.iknqv.com
+https://iiiiiiiiiiiii.ujdde.com
+https://iiiiiiiiiiiii.oggnk.com
+https://iiiiiiiiiiiii.abpqp.com
+https://iiiiiiiiiiiii.zeosl.com
+https://iiiiiiiiiiiii.eiqop.com
+https://iiiiiiiiiiiii.49748.cyou
+https://iiiiiiiiiiiii.49943.cyou
+https://lhjt.49658.xyz
+https://h5.49843.xyz
+https://h5.49658.xyz
+https://h5.49643.xyz
+https://1zu.49027.xyz
+https://www.299955.com
+https://www.299933.com
+https://www.299911.com
+https://www.233377.com
+https://www.211177.com
+https://299955.com
+https://299933.com
+https://299911.com
+https://233377.com
+https://211177.com
+https://h5.492160.com
+https://www.492160.com
+https://492160.com
+https://498473.com
+https://www.723345.com
+https://723345.com
+https://www.723345.cc
+https://723345.cc
+https://091115.com
+https://www.408511.cc
+https://www.49757.cc
+https://408511.cc
+https://49757.cc
+https://www.211166.com
+https://www.499036.com
+https://499036.com
+https://www.49579.cc
+https://www.886432.com
+https://211166.com
+https://www.408511.com
+https://h5.499036.com
+https://886432.com
+https://9446666.com
+https://www.886256.com
+https://www.49767.cc
+https://886256.com
+https://h5.886432.com
+https://49579.cc
+https://www.9445555.com
+https://49767.cc
+https://h5.498473.com
+https://9445555.com
+https://www.9446666.com
+https://408511.com
+https://www.277764.com
+https://www.498473.com
+https://277764.com
+https://www.36648.vip
+https://www.091115.com
+https://36648.vip
+https://stw.xn--l1bc8b4dca3ic9cza7isa.xn--h2brj9c
+`.trim().split('\n');
+/* ============================================================
+   NHÓM 2: 49Pro
+   ============================================================ */
+const GROUP_2 = `
+https://iiiiiiiiiiiiii.49.pro
+https://490909.com
+https://www.836234.com
+https://836234.com
+https://836234.cc
+https://www.836234.cc
+https://iiiiiiiiiiiiii.836234.com
+https://iiiiiiiiiiiiii.490909.com
+https://iiiiiiiiiiiiii.39084.cyou
+https://iiiiiiiiiiiiii.59281.cyou
+https://iiiiiiiiiiiiii.491033.cyou/page-snapshots/page2
+https://iiiiiiiiiiiiii.490863.cyou
+https://iiiiiiiiiiiiii.490864.cyou
+https://iiiiiiiiiiiiii.49607.cyou/page-snapshots/page2
+https://iiiiiiiiiiiiii.490507.cyou/page-snapshots/page2
+https://iiiiiiiiiiiiii.49249.link/page-snapshots/page2
+https://iiiiiiiiiiiiii.wbkojg.com
+https://iiiiiiiiiiiiii.pwgbph.com
+https://iiiiiiiiiiiiii.zp0752.com
+https://iiiiiiiiiiiiii.gydxy.com
+https://iiiiiiiiiiiiii.refugees-zhaohe.com
+https://iiiiiiiiiiiiii.cnlongchang.com
+https://iiiiiiiiiiiiii.jplviu.com
+https://iiiiiiiiiiiiii.yininc.com
+https://iiiiiiiiiiiiii.lwb6.com
+https://iiiiiiiiiiiiii.jplpzy.com
+https://iiiiiiiiiiiiii.waqczz.com
+https://iiiiiiiiiiiiii.hnbzx.com
+https://iiiiiiiiiiiiii.49998.cyou
+https://iiiiiiiiiiiiii.encomusic.com
+https://iiiiiiiiiiiiii.xingkongzf.com
+https://iiiiiiiiiiiiii.49606.cyou
+https://iiiiiiiiiiiiii.490386.cyou
+https://iiiiiiiiiiiiii.49302.cyou
+https://iiiiiiiiiiiiii.49235.cyou
+https://iiiiiiiiiiiiii.49094.cyou
+https://iiiiiiiiiiiiii.49689.top
+https://iiiiiiiiiiiiii.49432.top
+https://iiiiiiiiiiiiii.49505.top
+https://iiiiiiiiiiiiii.49284.top
+https://iiiiiiiiiiiiii.49068.top
+https://iiiiiiiiiiiiii.8249.men
+https://iiiiiiiiiiiiii.ayhsft.com
+https://iiiiiiiiiiiiii.pwbxg.com
+https://iiiiiiiiiiiiii.hsl123.com
+https://iiiiiiiiiiiiii.bossfeng.com
+https://iiiiiiiiiiiiii.49805.cyou
+https://iiiiiiiiiiiiii.49914.cyou
+https://iiiiiiiiiiiiii.490301.cyou
+https://iiiiiiiiiiiiii.490302.cyou	
+https://iiiiiiiiiiiiii.490115.cyou/page-snapshots/page2
+https://lhlt.4929.men
+https://85118.4929.men
+https://dcxj4.49814.xyz
+https://dcxj3.49814.xyz
+https://dcxj2.49814.xyz
+https://dcxj1.49814.xyz
+https://4zu.49015.xyz
+https://www.49826.cc
+https://49826.cc
+https://www.167511.cc
+https://167511.cc
+https://www.255649.com
+https://255649.com
+https://www.638949.com
+https://638949.com
+https://www.1777444.com
+https://1777444.com
+https://www.664394.com
+https://664394.com
+https://www.49835.cc
+https://49835.cc
+https://www.167511.com
+https://167511.com
+https://www.638249.com
+https://638249.com
+https://www.1777555.com
+https://1777555.com
+https://www.2111177.com
+https://2111177.com
+https://www.789972.com
+https://789972.com
+https://www.886720.com
+https://886720.com
+https://678443.com
+https://www.678443.com
+https://h5.678443.com
+https://www.1777111.com
+https://1777111.com
+https://www.6281111.com
+https://6281111.com
+https://www.6284444.com
+https://6284444.com
+https://h5.499735.com
+https://www.499735.com
+https://499735.com
+https://www.6292222.com
+https://6292222.com
+https://294228.com
+https://www.294228.com
+https://h5.294228.com
+https://www.206345.com
+https://206345.com
+https://dcxj.xn--m1be5a8c4bjxv0d7etf.xn--h2brj9c
+`.trim().split('\n');
 
-	"https://www.255649.com",
-	"https://255649.com",
-	"https://www.638949.com",
-	"https://638949.com",
-	"https://www.1777444.com",
-	"https://1777444.com",
-	"https://www.664394.com",
-	"https://664394.com",
-	"https://www.49835.cc",
-	"https://49835.cc",
-	"https://www.167511.com",
-	"https://167511.com",
-	"https://www.638249.com",
-	"https://638249.com",
-	"https://www.1777555.com",
-	"https://1777555.com",
-	"https://www.2111177.com",
-	"https://2111177.com",
-	"https://www.789972.com",
-	"https://789972.com",
-	"https://www.886720.com",
-	"https://886720.com",
-	"https://678443.com",
-	"https://www.678443.com",
-	"https://h5.678443.com",
-	"https://www.1777111.com",
-	"https://1777111.com",
-	"https://www.6281111.com",
-	"https://6281111.com",
-	"https://www.6284444.com",
-	"https://6284444.com",
-	"https://h5.499735.com",
-	"https://www.499735.com",
-	"https://499735.com",
-	"https://www.6292222.com",
-	"https://6292222.com",
-	"https://294228.com",
-	"https://www.294228.com",
-	"https://h5.294228.com",
-	"https://www.206345.com",
-	"https://206345.com",
-	"https://dcxj.xn--m1be5a8c4bjxv0d7etf.xn--h2brj9c"],  
+/* ===== GOM NHÓM ===== */
+const TABS = [
+  { label: '六合日报',  data: GROUP_1 },
+  { label: '49Pro',  data: GROUP_2 },
 
+];
 
-};
+/* ===== STATE ===== */
+const BATCH_SIZE = 20;
+let currentTab = 0;
+let currentBatch = 0;
 
-    const pageSize = 20;
-    const groupState = {}; // { "Nhóm 1": currentIndex, ... }
-    const linkDisplay = document.getElementById("linkDisplay");
+/* ===== HELPERS ===== */
+const $ = id => document.getElementById(id);
+const normalize = url => /^https?:\/\//i.test(url) ? url : 'https://' + url;
 
-    // Khởi tạo nút nhóm
-    const groupButtonsContainer = document.getElementById("groupButtons");
-    for (const groupName in linkGroups) {
-      groupState[groupName] = 0; // bắt đầu từ 0
-      const btn = document.createElement('button');
-      btn.textContent = groupName;
-      btn.onclick = () => handleGroupClick(groupName);
-      groupButtonsContainer.appendChild(btn);
+/* ===== RENDER TABS ===== */
+function renderTabs(){
+  const box = $('tabs');
+  box.innerHTML = '';
+  TABS.forEach((tab, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = tab.label;
+    btn.classList.toggle('active', i === currentTab);
+    btn.onclick = () => switchTab(i);
+    box.appendChild(btn);
+  });
+}
+
+/* ===== CHUYỂN BATCH (dùng cho cả số, ◀, ▶) ===== */
+function goBatch(i){
+  const links = TABS[currentTab].data;
+  const pages = Math.ceil(links.length / BATCH_SIZE);
+  if (i < 0 || i >= pages) return;
+  currentBatch = i;
+  render();
+  loadAllCurrent();
+}
+
+/* ===== RENDER BATCH BAR ===== */
+function renderBatchBar(total){
+  const bar = $('batchBar');
+  bar.innerHTML = '';
+  const pages = Math.ceil(total / BATCH_SIZE);
+
+  const prev = document.createElement('button');
+  prev.textContent = '◀';
+  prev.className = 'nav';
+  prev.disabled = currentBatch === 0;
+  prev.onclick = () => goBatch(currentBatch - 1);
+  bar.appendChild(prev);
+
+  for (let i = 0; i < pages; i++){
+    const btn = document.createElement('button');
+    btn.textContent = i + 1;
+    btn.classList.toggle('active', i === currentBatch);
+    btn.onclick = () => goBatch(i);
+    bar.appendChild(btn);
+  }
+
+  const next = document.createElement('button');
+  next.textContent = '▶';
+  next.className = 'nav';
+  next.disabled = currentBatch === pages - 1;
+  next.onclick = () => goBatch(currentBatch + 1);
+  bar.appendChild(next);
+}
+
+/* ===== LOAD TOÀN BỘ IFRAME TRONG BATCH HIỆN TẠI ===== */
+function loadAllCurrent(){
+  document.querySelectorAll('iframe[data-src]').forEach(f => {
+    f.src = f.dataset.src;
+  });
+}
+
+/* ===== TẠO CARD (OPEN MỞ TAB MỚI - CỐ GẮNG GIỮ FOCUS) ===== */
+function createCard(link){
+  const safe = normalize(link);
+  const card = document.createElement('div');
+  card.className = 'card';
+  
+  card.innerHTML = `
+    <div class="card-header">
+      <a href="${safe}" target="_blank" rel="noopener">${safe}</a>
+      <button class="btn-open-header">OPEN</button>
+    </div>
+    <div class="card-wrap">
+      <div class="iframe-box">
+        <div class="iframe-inner">
+          <iframe data-src="${safe}" loading="lazy"></iframe>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="btn-load">LOAD</button>
+      </div>
+    </div>
+  `;
+
+  const iframe = card.querySelector('iframe');
+  
+  // Nút LOAD: tải iframe
+  card.querySelector('.btn-load').onclick = () => {
+    iframe.src = iframe.dataset.src;
+  };
+
+  // Nút OPEN: mở tab mới và cố gắng giữ focus ở tab hiện tại
+  card.querySelector('.btn-open-header').onclick = () => {
+    const newWindow = window.open(safe, '_blank', 'noopener,noreferrer');
+    if (newWindow) {
+      newWindow.blur();  // Làm mờ cửa sổ mới
+      window.focus();    // Focus lại cửa sổ hiện tại
     }
+  };
 
-    function handleGroupClick(groupName) {
-      const links = linkGroups[groupName];
-      const start = groupState[groupName];
-      const end = start + pageSize;
+  return card;
+}
 
-      // Nếu hết link thì dừng lại
-      if (start >= links.length) {
-        alert("Đã hết link của " + groupName);
-        return;
-      }
+/* ===== RENDER CHÍNH ===== */
+function render(){
+  const links = TABS[currentTab].data;
 
-      // Xoá iframe cũ
-      linkDisplay.innerHTML = '';
+  $('statBatch').textContent = currentBatch + 1;
+  $('statTotal').textContent = links.length;
 
-      const batch = links.slice(start, end);
-      batch.forEach(link => {
-        const container = document.createElement('div');
-        container.className = 'link-container';
+  renderTabs();
+  renderBatchBar(links.length);
 
-        const a = document.createElement('a');
-        a.href = link;
-        a.target = "_blank";
-        a.className = "link-url";
-        a.textContent = link;
+  const grid = $('grid');
+  grid.innerHTML = '';
+  const start = currentBatch * BATCH_SIZE;
+  links.slice(start, start + BATCH_SIZE).forEach(link => {
+    grid.appendChild(createCard(link));
+  });
+}
 
-        const iframe = document.createElement('iframe');
-        iframe.src = link;
-        iframe.className = 'link-iframe';
-        iframe.sandbox = "allow-scripts allow-same-origin";
+/* ===== SWITCH TAB ===== */
+function switchTab(i){
+  currentTab = i;
+  currentBatch = 0;
+  render();
+}
 
-        container.appendChild(a);
-        container.appendChild(iframe);
-        linkDisplay.appendChild(container);
-      });
-
-      // Tăng chỉ số cho lần bấm tiếp theo
-      groupState[groupName] += pageSize;
-    }
-  </script>
-
+/* ===== INIT ===== */
+render();
+</script>
 </body>
 </html>
